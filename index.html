@@ -166,6 +166,48 @@ h1{font-size:38px;letter-spacing:-1.5px;margin:16px 0 4px}
 .days button.on{background:var(--pri);color:#fff}
 .tiles small{color:var(--pri);font-weight:700;font-size:10px}
 button.link{display:block;width:100%;border:0;background:none;color:var(--mut);margin-top:6px}
+/* ---------- comptes et animations en plus ---------- */
+.coins{position:fixed;inset:0;overflow:hidden;pointer-events:none}
+.coins span{position:absolute;bottom:-40px;font-size:26px;opacity:0;animation:float linear infinite}
+.login{position:relative}
+.login>*{animation:rise .5s backwards cubic-bezier(.2,.8,.2,1)}
+.login>:nth-child(2){animation-delay:.08s}.login>:nth-child(3){animation-delay:.14s}.login>:nth-child(4){animation-delay:.2s}.login>:nth-child(5){animation-delay:.26s}.login>:nth-child(6){animation-delay:.32s}.login>:nth-child(n+7){animation-delay:.38s}
+.login>.logo{animation:pop .6s cubic-bezier(.2,.9,.3,1.5),bob 3.5s .6s ease-in-out infinite}
+.sso.google{background:var(--card);box-shadow:0 8px 20px -14px #0008}
+.or{display:flex;align-items:center;gap:10px;color:var(--mut);font-size:12px;margin:18px 0 10px}
+.or::before,.or::after{content:"";flex:1;height:1px;background:var(--line)}
+.login .seg{position:relative}.login .seg i{position:absolute;top:4px;bottom:4px;left:4px;width:calc(50% - 4px);background:var(--card);border-radius:10px;box-shadow:0 2px 8px #0002;transition:transform .35s cubic-bezier(.2,.9,.3,1.2)}
+.login .seg[data-pos="1"] i{transform:translateX(100%)}
+.login .seg button{position:relative;background:none!important;box-shadow:none!important}
+#auth input{margin-top:8px;padding:13px;border-radius:14px;background:var(--card);transition:box-shadow .25s,border-color .25s}
+#auth input:focus{outline:0;border-color:var(--pri);box-shadow:0 0 0 3px color-mix(in srgb,var(--pri) 22%,transparent)}
+.namebox{display:grid;grid-template-rows:0fr;opacity:0;transition:grid-template-rows .35s,opacity .3s}.namebox>div{overflow:hidden;min-height:0}
+#auth.up .namebox{grid-template-rows:1fr;opacity:1}
+.msg{min-height:20px}.shake{animation:shake .4s}
+.loading{font-size:0!important}.loading::after{content:"";display:inline-block;width:18px;height:18px;border:3px solid #ffffff66;border-top-color:#fff;border-radius:50%;animation:spin .7s linear infinite;vertical-align:middle;font-size:16px}
+.legal{font-size:13px;max-height:55vh;overflow-y:auto}
+button{position:relative;overflow:hidden}.fab{position:fixed}.bubbles span{overflow:visible}
+.wave{position:absolute;border-radius:50%;background:currentColor;opacity:.15;pointer-events:none;animation:wave .6s ease-out forwards}
+nav button.on svg.i{animation:hop .5s cubic-bezier(.2,.9,.3,1.6)}
+.anim .row{animation:slidein .45s backwards cubic-bezier(.2,.8,.2,1)}
+.anim .row:nth-of-type(2){animation-delay:.05s}.anim .row:nth-of-type(3){animation-delay:.1s}.anim .row:nth-of-type(4){animation-delay:.15s}.anim .row:nth-of-type(n+5){animation-delay:.2s}
+.anim .ic{animation:pop .5s .15s backwards cubic-bezier(.2,.9,.3,1.6)}
+.hero::before{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 35%,#ffffff2e 50%,transparent 65%);transform:translateX(-100%);animation:shine 5s 1s infinite}
+.fab{animation:pulse 2.8s ease-out infinite}
+.tiles button.on i{animation:hop .5s}
+.rain{position:fixed;inset:0;pointer-events:none;z-index:30;overflow:hidden}
+.rain i{position:absolute;top:-14px;width:9px;height:14px;border-radius:2px;animation:fall ease-in forwards}
+@keyframes float{0%{transform:translateY(0) rotate(0);opacity:0}15%,75%{opacity:.35}100%{transform:translateY(-105vh) rotate(300deg);opacity:0}}
+@keyframes bob{50%{transform:translateY(-8px)}}
+@keyframes shake{25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes wave{from{transform:scale(0)}to{transform:scale(1);opacity:0}}
+@keyframes hop{40%{transform:translateY(-6px) scale(1.15)}}
+@keyframes slidein{from{opacity:0;transform:translateX(-18px)}}
+@keyframes shine{0%{transform:translateX(-100%)}30%,100%{transform:translateX(100%)}}
+@keyframes pulse{0%{box-shadow:0 0 0 0 #2bab8d99}70%,100%{box-shadow:0 0 0 16px #2bab8d00}}
+@keyframes fall{to{transform:translateY(105vh) rotate(720deg)}}
+@media(prefers-reduced-motion:reduce){.coins,.hero::before{display:none}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-delay:0s!important;transition:none!important}}
 </style>
 </head>
@@ -189,6 +231,8 @@ const FIREBASE_CONFIG={
 };
 const FB='https://www.gstatic.com/firebasejs/13.5.1/';
 let KEY='magot.v1.demo';
+/* adresse affichée dans la page de confidentialité : à remplir */
+const CONTACT='';
 const $=s=>document.querySelector(s);
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -283,18 +327,20 @@ async function pack(t){const b=new Uint8Array(await new Response(new Blob([t]).s
 async function unpack(z){const b=Uint8Array.from(atob(z),c=>c.charCodeAt(0));return new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).text()}
 const syncState=t=>$('#syncState').textContent=t;
 async function sync(){
-  if(!user||syncing)return true;
+  if(!user||syncing||deleting)return true;
   syncing=true;syncState('⟳');const uid_=user.uid,key=KEY;let ok=true;
   try{
     const ref=fb.doc(fb.db,'users',uid_),snap=await fb.getDocFromServer(ref);
     if(user?.uid!==uid_)throw new Error('compte changé');
     const m=meta(),r=snap.exists()?snap.data():null;
+    /* document disparu après une synchro : le compte a été supprimé ailleurs, on ne le recrée pas */
+    if(!r&&m.base){store.del(key);store.del(key+'.meta');syncing=false;await fb.signOut(fb.auth);return false}
     let take=!!r&&r.updated!==m.base;
     if(take&&m.dirty&&(S.tx.length||S.accounts.length))take=confirm('Tes données ont changé sur un autre appareil ET sur celui-ci.\nOK : prendre la version en ligne (les changements d\'ici sont perdus)\nAnnuler : garder cet appareil');
     if(take){const text=await unpack(r.data);S=Object.assign(defaults(),JSON.parse(text));persist();setMeta({base:r.updated,dirty:false});if(ready)render()}
     else if(m.dirty||!r){
       const stamp=S.updated,data=await pack(JSON.stringify(S));
-      await fb.setDoc(ref,{data,updated:stamp,email:user.email||'',name:user.displayName||'',seen:new Date().toISOString()});
+      await fb.setDoc(ref,{data,updated:stamp,email:user.email||'',name:user.displayName||pendingName,seen:new Date().toISOString()});
       if(KEY===key)setMeta({base:stamp,dirty:S.updated!==stamp});
     }
     syncState('✓');
@@ -304,14 +350,50 @@ async function sync(){
 
 /* ---------- connexion ---------- */
 const gate=$('#gate');
+let signup=false,pendingName='';
+const coins=()=>`<div class="coins" aria-hidden="true">${['💶','💰','🪙','🐷','📈','✨','🪙','💶'].map((e,i)=>`<span style="left:${6+i*12}%;animation-delay:${-i*1.7}s;animation-duration:${9+i%4*2}s">${e}</span>`).join('')}</div>`;
 function loginScreen(msg='',demo=false){
   ready=false;document.body.classList.add('locked');gate.hidden=false;
-  gate.innerHTML=`<div class="login"><div class="logo">💰</div><h1>Magot</h1><p class="mut">Ton budget et ton patrimoine,<br>dans ta poche comme sur ton ordi.</p>
-  <button class="sso" data-l="google" ${demo?'disabled':''}>Continuer avec Google</button>
-  <button class="sso apple" data-l="apple" ${demo?'disabled':''}>Continuer avec Apple</button>
-  <p class="mut" role="status">${msg}</p>${demo?'<button data-l="demo" class="p sso">Essayer sans compte (démo)</button>':''}
-  <p class="mut small">Ton nom, ton e-mail et les données saisies sont enregistrés en ligne pour la synchronisation. L'administrateur du site peut y avoir accès.</p></div>`;
+  gate.innerHTML=`${coins()}<div class="login"><div class="logo">💰</div><h1>Magot</h1><p class="mut">Ton budget et ton patrimoine,<br>dans ta poche comme sur ton ordi.</p>
+  ${demo?`<p class="mut">${msg}</p><button data-l="demo" class="p sso">Essayer sans compte (démo)</button>`:`
+  <button class="sso google" data-l="google">Continuer avec Google</button>
+  <div class="or"><span>ou avec ton e-mail</span></div>
+  <div class="seg" data-pos="${signup?1:0}"><i></i><button type="button" data-l="mode" data-v="" class="${signup?'':'on'}">Se connecter</button><button type="button" data-l="mode" data-v="1" class="${signup?'on':''}">Créer un compte</button></div>
+  <form id="auth" class="${signup?'up':''}">
+    <div class="namebox"><div><input name="pseudo" placeholder="Ton prénom" autocomplete="given-name" maxlength="40" ${signup?'required':'disabled'}></div></div>
+    <input name="email" type="email" placeholder="Adresse e-mail" autocomplete="email" required>
+    <input name="pass" type="password" placeholder="Mot de passe (6 caractères min.)" autocomplete="${signup?'new-password':'current-password'}" minlength="6" required>
+    <button class="p sso">${signup?'Créer mon compte':'Se connecter'}</button>
+  </form>
+  <button class="link" data-l="forgot" ${signup?'hidden':''}>Mot de passe oublié ?</button>
+  <p class="mut msg" role="status">${msg}</p>`}
+  <button class="link small" data-a="privacy">Confidentialité et données</button></div>`;
 }
+/* bascule connexion / inscription sans redessiner l'écran, pour garder la saisie et animer */
+function setMode(up){
+  signup=up;const f=$('#auth'),seg=gate.querySelector('.seg');
+  seg.dataset.pos=up?1:0;seg.querySelectorAll('button').forEach(b=>b.classList.toggle('on',!!b.dataset.v===up));
+  f.classList.toggle('up',up);f.elements.pseudo.disabled=!up;f.elements.pseudo.required=up;
+  f.elements.pass.autocomplete=up?'new-password':'current-password';
+  f.querySelector('.sso').textContent=up?'Créer mon compte':'Se connecter';
+  gate.querySelector('[data-l=forgot]').hidden=up;say('');
+}
+function say(msg){const el=gate.querySelector('[role=status]');if(!el)return;el.textContent=msg;el.classList.remove('shake');void el.offsetWidth;if(msg)el.classList.add('shake')}
+const WHY={'auth/operation-not-allowed':'Ce mode de connexion n\'est pas encore activé.','auth/popup-blocked':'La fenêtre a été bloquée. Autorise les fenêtres surgissantes.','auth/unauthorized-domain':'Cette adresse n\'est pas autorisée dans Firebase.','auth/popup-closed-by-user':'Connexion annulée.','auth/invalid-credential':'E-mail ou mot de passe incorrect.','auth/wrong-password':'Mot de passe incorrect.','auth/email-already-in-use':'Un compte existe déjà avec cet e-mail. Connecte-toi, ou utilise Google.','auth/invalid-email':'Adresse e-mail invalide.','auth/weak-password':'Mot de passe trop court (6 caractères minimum).','auth/too-many-requests':'Trop d\'essais. Réessaie dans quelques minutes.','auth/network-request-failed':'Pas de réseau.'};
+const why=err=>WHY[err.code]||'Impossible pour le moment. Si tu es dans TikTok ou Instagram, ouvre le site dans ton navigateur.';
+gate.addEventListener('submit',async e=>{
+  if(e.target.id!=='auth')return;e.preventDefault();
+  const f=e.target.elements,b=e.target.querySelector('.sso'),email=f.email.value.trim();
+  b.disabled=true;b.classList.add('loading');say('');
+  try{
+    if(signup){
+      pendingName=f.pseudo.value.trim();
+      const c=await fb.createUserWithEmailAndPassword(fb.auth,email,f.pass.value);
+      await fb.updateProfile(c.user,{displayName:pendingName});
+      if(ready)save();
+    }else await fb.signInWithEmailAndPassword(fb.auth,email,f.pass.value);
+  }catch(err){say(why(err));b.disabled=false;b.classList.remove('loading')}
+});
 async function enter(){
   if(user){
     syncState('⟳');
@@ -324,21 +406,53 @@ async function enter(){
   else{gate.hidden=true;document.body.classList.remove('locked')}
 }
 gate.addEventListener('click',async e=>{
-  const k=e.target.closest('[data-l]')?.dataset.l;if(!k)return;
+  const el=e.target.closest('[data-l]'),k=el?.dataset.l;if(!k)return;
   if(k==='demo'){
     loadLocal();
     /* reprend les données de l'ancienne version */
     if(!store.get(KEY)&&store.get('magot.v1')){store.set(KEY,store.get('magot.v1'));loadLocal()}
     return enter();
   }
-  const provider=k==='google'?new fb.GoogleAuthProvider():new fb.OAuthProvider('apple.com');
-  if(k==='apple'){provider.addScope('email');provider.addScope('name')}
-  try{await fb.signInWithPopup(fb.auth,provider)}
-  catch(err){
-    const why={'auth/operation-not-allowed':'Ce mode de connexion n\'est pas encore activé.','auth/popup-blocked':'La fenêtre a été bloquée. Autorise les fenêtres surgissantes.','auth/unauthorized-domain':'Cette adresse n\'est pas autorisée dans Firebase.','auth/popup-closed-by-user':'Connexion annulée.'};
-    gate.querySelector('[role=status]').textContent=why[err.code]||'Connexion impossible. Si tu es dans TikTok ou Instagram, ouvre le site dans ton navigateur.';
+  if(k==='mode')return setMode(!!el.dataset.v);
+  if(k==='forgot'){
+    const email=$('#auth').elements.email.value.trim();
+    if(!email)return say('Écris d\'abord ton e-mail.');
+    try{await fb.sendPasswordResetEmail(fb.auth,email);say('Si un compte existe, un e-mail vient d\'être envoyé (regarde aussi les indésirables).')}catch(err){say(why(err))}
+    return;
   }
+  try{await fb.signInWithPopup(fb.auth,new fb.GoogleAuthProvider())}catch(err){say(why(err))}
 });
+
+/* ---------- confidentialité et suppression du compte ---------- */
+function privacy(){
+  open_(`<h2>Confidentialité et données</h2><div class="legal">
+  <p><b>Responsable :</b> Alban, administrateur de ce site${CONTACT?' · '+esc(CONTACT):''}.</p>
+  <p><b>Ce qui est enregistré :</b> ton prénom ou nom, ton e-mail, et ce que tu saisis (comptes, dépenses, revenus, abonnements, objectifs).</p>
+  <p><b>Pourquoi :</b> uniquement pour te connecter, synchroniser tes appareils et savoir qui utilise le service. Pas de publicité, pas de revente.</p>
+  <p><b>Où :</b> chez Google Firebase. Certaines données peuvent être traitées hors de l'Union européenne. Une copie reste dans ton navigateur.</p>
+  <p><b>Qui peut les voir :</b> toi, et l'administrateur qui a accès à la base. Les données sont compressées mais pas chiffrées contre lui. Certains abonnements peuvent révéler des informations intimes : leur saisie est facultative.</p>
+  <p><b>Durée :</b> jusqu'à la suppression de ton compte (Réglages → Supprimer mon compte).</p>
+  <p><b>Tes droits :</b> accès, rectification, effacement et export (Réglages → Sauvegarde). ${CONTACT?'Écris à '+esc(CONTACT):'Contacte l\'administrateur'} pour toute demande. Tu peux aussi saisir la CNIL (cnil.fr).</p>
+  </div><div class="acts">${btn('close','Fermer')}</div>`);
+}
+let deleting=false;
+function deleteAccount(){
+  const pwd=user.providerData.every(p=>p.providerId==='password');
+  open_(`<form id="delForm"><h2>Supprimer mon compte</h2><p>Ton compte et toutes tes données seront effacés <b>définitivement</b>.</p>${pwd?'<label>Ton mot de passe<input type="password" name="pass" required autocomplete="current-password"></label>':'<p class="mut">Google va te demander de confirmer ton identité.</p>'}<p class="neg" role="status"></p><div class="acts">${btn('close','Annuler').replace('<button','<button type="button"')}<button class="d">Supprimer définitivement</button></div></form>`);
+  $('#delForm').onsubmit=async e=>{
+    e.preventDefault();const f=e.target,b=f.querySelector('.d'),u=user,key=KEY;b.disabled=true;
+    try{
+      if(pwd)await fb.reauthenticateWithCredential(u,fb.EmailAuthProvider.credential(u.email,f.elements.pass.value));
+      else await fb.reauthenticateWithPopup(u,new fb.GoogleAuthProvider());
+      deleting=true;clearTimeout(save.t);while(syncing)await new Promise(r=>setTimeout(r,100));
+      await fb.deleteDoc(fb.doc(fb.db,'users',u.uid));
+      await fb.deleteUser(u);
+      store.del(key);store.del(key+'.meta');toast('Compte supprimé');
+    }catch(err){f.querySelector('[role=status]').textContent=why(err);b.disabled=false}
+    deleting=false;
+  };
+}
+
 async function boot(){
   if(!FIREBASE_CONFIG.apiKey)return loginScreen('Connexion pas encore configurée (voir FIREBASE_CONFIG dans le fichier).',true);
   loginScreen('Chargement…');
@@ -390,7 +504,8 @@ function obRing(){
   const inc=monthly('salary'),parts=QS.filter(q=>!['balance','salary'].includes(q.k)).map(q=>[q,monthly(q.k)]),out=sum(parts,p=>p[1]),base=Math.max(inc,out,1);
   let at=0;
   for(const[q,v]of parts){const len=v/base*100,c=gate.querySelector(`[data-seg="${q.k}"]`);c.style.strokeDasharray=`${len} ${100-len}`;c.style.strokeDashoffset=-at;at+=len}
-  const rest=$('#rest');rest.textContent=money(inc-out);rest.className=inc-out<0?'neg':'';
+  const rest=$('#rest'),from=Number(rest.dataset.v||0);rest.dataset.v=inc-out;
+  if(still())rest.textContent=money(inc-out);else{const t0=performance.now(),to=inc-out;const step=t=>{if(Number(rest.dataset.v)!==to||!rest.isConnected)return;const k=Math.max(0,Math.min(1,(t-t0)/600));rest.textContent=money(from+(to-from)*(1-Math.pow(1-k,3)));if(k<1)requestAnimationFrame(step)};requestAnimationFrame(step)}rest.className=inc-out<0?'neg':'';
   $('#restLabel').textContent=inc?(inc-out<0?'au-dessus du salaire':'restant par mois'):'ton budget';
   $('#bubbles').innerHTML=QS.filter(q=>q.k!=='balance'&&monthly(q.k)>0).map(q=>`<span><i style="background:${q.color}">${q.icon}</i>${Math.round(monthly(q.k))}${esc(sym())}</span>`).join('');
   const b=$('#bubbles');b.scrollLeft=b.scrollWidth;
@@ -475,7 +590,7 @@ function obApply(){
   const before=S.tx.length;runRecurring();S.tx.slice(before).forEach(t=>t.noBal=true);
   S.onboarded=true;obEnd();
 }
-function obEnd(){O=null;ui.tab='home';render.last='';gate.hidden=true;document.body.classList.remove('locked');save()}
+function obEnd(){const party=!!O&&O.i===QS.length;if(party)confetti();O=null;ui.tab='home';render.last='';gate.hidden=true;document.body.classList.remove('locked');save()}
 
 /* ---------- formulaires ---------- */
 const dlg=$('#dlg');
@@ -662,9 +777,10 @@ stats(){
   +card('Voyages',S.trips.length?S.trips.map(tr=>`<div class="row" data-a="trip" data-id="${tr.id}"><div class="ic">✈️</div><div class="g">${esc(tr.name)}</div><b>${money(sum(S.tx.filter(t=>t.trip===tr.id),net))}</b></div>`).join(''):empty('Regroupe les dépenses d\'un voyage ou d\'un projet.'),btn('trip','+ Voyage'));
 },
 settings(){
-  return card('Mon compte',user?`<p><b>${esc(user.displayName||'Compte')}</b><br><span class="mut">${esc(user.email||'')}</span></p><div class="chips">${btn('syncNow','Synchroniser')}${btn('logout','Se déconnecter')}</div>`:empty('Mode démo : les données restent sur cet appareil.'))
+  return card('Mon compte',user?`<p><b>${esc(user.displayName||'Compte')}</b><br><span class="mut">${esc(user.email||'')}</span></p><div class="chips">${btn('syncNow','Synchroniser')}${btn('logout','Se déconnecter')}<button class="d" data-a="delAccount">Supprimer mon compte</button></div>`:empty('Mode démo : les données restent sur cet appareil.'))
   +card('Affichage',`<div class="chips">${btn('theme',S.theme==='dark'?'☀️ Mode clair':'🌙 Mode sombre')}${btn('currency','Devise : '+S.cur)}</div>`)
   +card('Mes données',`<div class="chips">${btn('export','⬇️ Sauvegarde')}${btn('import','⬆️ Restaurer')}${btn('csvOut','Export CSV')}${btn('csvIn','Import CSV banque')}<button class="d" data-a="wipe">Tout effacer</button></div>`)
+  +card('Confidentialité',btn('privacy','Lire la politique de confidentialité'))
   +card('Sur ton téléphone',empty('Ouvre le site puis « Ajouter à l\'écran d\'accueil » (menu de partage sur iPhone, menu ⋮ sur Android).'));
 }};
 
@@ -692,6 +808,20 @@ function countUp(el){
   requestAnimationFrame(step);
 }
 function toast(msg){const t=document.createElement('div');t.className='toast';t.textContent=msg;document.body.append(t);setTimeout(()=>t.remove(),1800)}
+
+function confetti(){
+  if(still())return;
+  const box=document.createElement('div');box.className='rain';
+  box.innerHTML=Array.from({length:70},(_,i)=>`<i style="left:${Math.random()*100}%;background:${['#2bab8d','#f2b134','#e8604c','#5b8def','#b46be0'][i%5]};animation-delay:${Math.random()*.5}s;animation-duration:${1.4+Math.random()}s"></i>`).join('');
+  document.body.append(box);setTimeout(()=>box.remove(),3000);
+}
+/* onde au toucher */
+document.addEventListener('pointerdown',e=>{
+  const b=e.target.closest('button');if(!b||b.disabled||still())return;
+  const r=b.getBoundingClientRect(),d=Math.max(r.width,r.height)*2,w=document.createElement('span');
+  w.className='wave';w.style.cssText=`width:${d}px;height:${d}px;left:${e.clientX-r.left-d/2}px;top:${e.clientY-r.top-d/2}px`;
+  b.append(w);setTimeout(()=>w.remove(),600);
+});
 
 /* ---------- assistant d'ajout, une question à la fois ---------- */
 const wiz=$('#wiz');
@@ -830,6 +960,8 @@ const act={
   theme:()=>{S.theme=S.theme==='dark'?'light':'dark';save()},
   currency:()=>form('Devise (affichage, sans conversion)',[F('cur','Devise','select',{opts:['EUR','USD','GBP','CHF','CAD','JPY','MAD','XOF','XPF'].map(x=>[x,x])})],S,o=>{S.cur=o.cur}),
   syncNow:sync,
+  privacy:privacy,
+  delAccount:deleteAccount,
   logout:async()=>{if(!await sync()&&!confirm('La synchronisation a échoué. Se déconnecter quand même ? Les données restent sur cet appareil.'))return;fb.signOut(fb.auth)},
   export:()=>download('magot-'+today()+'.json',JSON.stringify(S),'application/json'),
   import:()=>pick('.json',t=>{try{const d=JSON.parse(t);if(!Array.isArray(d.accounts)||!Array.isArray(d.tx))throw 0;if(confirm('Remplacer toutes les données actuelles ?')){S=Object.assign(defaults(),d);runRecurring();save()}}catch(e){alert('Ce fichier n\'est pas une sauvegarde Magot.')}}),
