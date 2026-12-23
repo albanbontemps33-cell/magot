@@ -207,6 +207,22 @@ nav button.on svg.i{animation:hop .5s cubic-bezier(.2,.9,.3,1.6)}
 @keyframes shine{0%{transform:translateX(-100%)}30%,100%{transform:translateX(100%)}}
 @keyframes pulse{0%{box-shadow:0 0 0 0 #2bab8d99}70%,100%{box-shadow:0 0 0 16px #2bab8d00}}
 @keyframes fall{to{transform:translateY(105vh) rotate(720deg)}}
+/* ---------- formulaire de compte ---------- */
+.upbox{display:grid;grid-template-rows:0fr;opacity:0;transition:grid-template-rows .4s cubic-bezier(.2,.8,.2,1),opacity .3s}.upbox>div{overflow:hidden;min-height:0;padding:0 3px;margin:0 -3px}
+#auth.up .upbox{grid-template-rows:1fr;opacity:1}
+.fl{text-align:left;margin:10px 0 0;font-weight:600}.fl>span{display:block;position:relative}
+#auth .fl input{margin-top:4px;padding-right:46px}
+.fl em{position:absolute;right:14px;top:50%;font-style:normal;font-weight:800;color:var(--pos);transform:translateY(-40%) scale(0);transition:transform .3s cubic-bezier(.2,.9,.3,1.8)}
+.fl.ok em{transform:translateY(-40%) scale(1)}.fl.ok em::after{content:"✓"}
+#auth .fl.ok input{border-color:var(--pos)}#auth .fl.ko input{border-color:var(--neg)}
+.eye{position:absolute;right:4px;top:calc(50% + 2px);transform:translateY(-50%);border:0;background:none;padding:8px;color:var(--mut)}
+button.eye{position:absolute}.eye:active{transform:translateY(-50%) scale(.9)}
+.eye .slash{transition:opacity .2s}.eye.on{color:var(--pri)}.eye.on .slash{opacity:0}
+.rules{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:8px;font-size:12px;color:var(--mut)}
+.rules span::before{content:"○ "}.rules span.ok{color:var(--pos)}.rules span.ok::before{content:"● "}
+h1.vt{font-size:28px}
+.dots{display:flex;justify-content:center;gap:8px;margin:6px 0 10px}.dots i{width:9px;height:9px;border-radius:50%;background:var(--pri);animation:dot 1.2s infinite}.dots i:nth-child(2){animation-delay:.2s}.dots i:nth-child(3){animation-delay:.4s}
+@keyframes dot{0%,70%,100%{opacity:.25}35%{opacity:1;transform:translateY(-6px)}}
 @media(prefers-reduced-motion:reduce){.coins,.hero::before{display:none}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-delay:0s!important;transition:none!important}}
 </style>
@@ -350,7 +366,10 @@ async function sync(){
 
 /* ---------- connexion ---------- */
 const gate=$('#gate');
-let signup=false,pendingName='';
+let signup=false,pendingName='',waiting=null,poll=0;
+const EYE='<svg class="i" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Zm10 3a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z"/><path class="slash" d="M4 20 20 4"/></svg>';
+const field=(name,label,type,auto)=>`<label class="fl">${label}<span><input name="${name}" type="${type}" autocomplete="${auto}" ${type==='email'?'autocapitalize="off" spellcheck="false"':''} maxlength="${name==='pseudo'?40:120}">${type==='password'?`<button type="button" class="eye" data-l="eye" aria-label="Afficher le mot de passe">${EYE}</button>`:'<em></em>'}</span></label>`;
+const up=html=>`<div class="upbox" ${signup?'':'inert'}><div>${html}</div></div>`;
 const coins=()=>`<div class="coins" aria-hidden="true">${['💶','💰','🪙','🐷','📈','✨','🪙','💶'].map((e,i)=>`<span style="left:${6+i*12}%;animation-delay:${-i*1.7}s;animation-duration:${9+i%4*2}s">${e}</span>`).join('')}</div>`;
 function loginScreen(msg='',demo=false){
   ready=false;document.body.classList.add('locked');gate.hidden=false;
@@ -359,10 +378,12 @@ function loginScreen(msg='',demo=false){
   <button class="sso google" data-l="google">Continuer avec Google</button>
   <div class="or"><span>ou avec ton e-mail</span></div>
   <div class="seg" data-pos="${signup?1:0}"><i></i><button type="button" data-l="mode" data-v="" class="${signup?'':'on'}">Se connecter</button><button type="button" data-l="mode" data-v="1" class="${signup?'on':''}">Créer un compte</button></div>
-  <form id="auth" class="${signup?'up':''}">
-    <div class="namebox"><div><input name="pseudo" placeholder="Ton prénom" autocomplete="given-name" maxlength="40" ${signup?'required':'disabled'}></div></div>
-    <input name="email" type="email" placeholder="Adresse e-mail" autocomplete="email" required>
-    <input name="pass" type="password" placeholder="Mot de passe (6 caractères min.)" autocomplete="${signup?'new-password':'current-password'}" minlength="6" required>
+  <form id="auth" class="${signup?'up':''}" novalidate>
+    ${up(field('pseudo','Prénom','text','given-name'))}
+    ${field('email','Adresse e-mail','email','email')}
+    ${up(field('email2','Confirme ton adresse e-mail','email','off'))}
+    ${field('pass','Mot de passe','password',signup?'new-password':'current-password')}
+    ${up('<div class="rules" id="rules"><span data-r="len">8 caractères minimum</span><span data-r="mix">Des lettres et des chiffres</span></div>'+field('pass2','Confirme ton mot de passe','password','new-password'))}
     <button class="p sso">${signup?'Créer mon compte':'Se connecter'}</button>
   </form>
   <button class="link" data-l="forgot" ${signup?'hidden':''}>Mot de passe oublié ?</button>
@@ -370,30 +391,71 @@ function loginScreen(msg='',demo=false){
   <button class="link small" data-a="privacy">Confidentialité et données</button></div>`;
 }
 /* bascule connexion / inscription sans redessiner l'écran, pour garder la saisie et animer */
-function setMode(up){
-  signup=up;const f=$('#auth'),seg=gate.querySelector('.seg');
-  seg.dataset.pos=up?1:0;seg.querySelectorAll('button').forEach(b=>b.classList.toggle('on',!!b.dataset.v===up));
-  f.classList.toggle('up',up);f.elements.pseudo.disabled=!up;f.elements.pseudo.required=up;
-  f.elements.pass.autocomplete=up?'new-password':'current-password';
-  f.querySelector('.sso').textContent=up?'Créer mon compte':'Se connecter';
-  gate.querySelector('[data-l=forgot]').hidden=up;say('');
+function setMode(on){
+  signup=on;const f=$('#auth'),seg=gate.querySelector('.seg');
+  seg.dataset.pos=on?1:0;seg.querySelectorAll('button').forEach(b=>b.classList.toggle('on',!!b.dataset.v===on));
+  f.classList.toggle('up',on);f.querySelectorAll('.upbox').forEach(b=>b.inert=!on);
+  f.elements.pass.autocomplete=on?'new-password':'current-password';
+  f.querySelector('.sso').textContent=on?'Créer mon compte':'Se connecter';
+  gate.querySelector('[data-l=forgot]').hidden=on;say('');
 }
+const validMail=v=>/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v);
+/* état de chaque champ, pour les coches en direct */
+function checks(){
+  const f=$('#auth').elements,v=n=>f[n].value.trim(),pw=f.pass.value;
+  return{pseudo:!!v('pseudo'),email:validMail(v('email')),email2:validMail(v('email2'))&&v('email').toLowerCase()===v('email2').toLowerCase(),
+    len:pw.length>=8,mix:/[a-zA-ZÀ-ÿ]/.test(pw)&&/\d/.test(pw),pass2:!!f.pass2.value&&pw===f.pass2.value};
+}
+gate.addEventListener('input',e=>{
+  if(e.target.form?.id!=='auth')return;
+  say('');if(!signup)return;
+  const c=checks(),f=e.target.form.elements;
+  for(const n of['pseudo','email','email2','pass2']){const l=f[n].closest('.fl');l.classList.toggle('ok',c[n]);l.classList.toggle('ko',!c[n]&&!!f[n].value&&(n==='email2'||n==='pass2'))}
+  f.pass.closest('.fl').classList.toggle('ok',c.len&&c.mix);
+  gate.querySelectorAll('[data-r]').forEach(x=>x.classList.toggle('ok',c[x.dataset.r]));
+});
 function say(msg){const el=gate.querySelector('[role=status]');if(!el)return;el.textContent=msg;el.classList.remove('shake');void el.offsetWidth;if(msg)el.classList.add('shake')}
 const WHY={'auth/operation-not-allowed':'Ce mode de connexion n\'est pas encore activé.','auth/popup-blocked':'La fenêtre a été bloquée. Autorise les fenêtres surgissantes.','auth/unauthorized-domain':'Cette adresse n\'est pas autorisée dans Firebase.','auth/popup-closed-by-user':'Connexion annulée.','auth/invalid-credential':'E-mail ou mot de passe incorrect.','auth/wrong-password':'Mot de passe incorrect.','auth/email-already-in-use':'Un compte existe déjà avec cet e-mail. Connecte-toi, ou utilise Google.','auth/invalid-email':'Adresse e-mail invalide.','auth/weak-password':'Mot de passe trop court (6 caractères minimum).','auth/too-many-requests':'Trop d\'essais. Réessaie dans quelques minutes.','auth/network-request-failed':'Pas de réseau.'};
 const why=err=>WHY[err.code]||'Impossible pour le moment. Si tu es dans TikTok ou Instagram, ouvre le site dans ton navigateur.';
 gate.addEventListener('submit',async e=>{
   if(e.target.id!=='auth')return;e.preventDefault();
-  const f=e.target.elements,b=e.target.querySelector('.sso'),email=f.email.value.trim();
+  const f=e.target.elements,b=e.target.querySelector('.sso'),email=f.email.value.trim(),c=checks();
+  const problem=signup
+    ?(!c.pseudo?'Indique ton prénom.':!c.email?'Adresse e-mail invalide.':!c.email2?'Les deux adresses e-mail sont différentes.':!(c.len&&c.mix)?'Mot de passe : 8 caractères minimum, avec des lettres et des chiffres.':!c.pass2?'Les deux mots de passe sont différents.':'')
+    :(!c.email?'Adresse e-mail invalide.':!f.pass.value?'Écris ton mot de passe.':'');
+  if(problem)return say(problem);
   b.disabled=true;b.classList.add('loading');say('');
   try{
     if(signup){
       pendingName=f.pseudo.value.trim();
-      const c=await fb.createUserWithEmailAndPassword(fb.auth,email,f.pass.value);
-      await fb.updateProfile(c.user,{displayName:pendingName});
-      if(ready)save();
+      const r=await fb.createUserWithEmailAndPassword(fb.auth,email,f.pass.value);
+      await fb.updateProfile(r.user,{displayName:pendingName});
+      try{await fb.sendEmailVerification(r.user);verifyScreen(r.user,'E-mail envoyé !')}catch(err){verifyScreen(r.user,'L\'e-mail n\'est pas parti. Touche « Renvoyer ».')}
     }else await fb.signInWithEmailAndPassword(fb.auth,email,f.pass.value);
   }catch(err){say(why(err));b.disabled=false;b.classList.remove('loading')}
 });
+
+/* ---------- validation de l'adresse e-mail ---------- */
+function verifyScreen(u,msg=''){
+  waiting=u;ready=false;document.body.classList.add('locked');gate.hidden=false;
+  gate.innerHTML=`${coins()}<div class="login"><div class="logo">✉️</div><h1 class="vt">Vérifie tes e-mails</h1><p>Un lien de validation a été envoyé à<br><b>${esc(u.email)}</b></p><p class="mut">Clique sur le lien, puis reviens ici.<br>Pense à regarder dans les indésirables.</p><div class="dots"><i></i><i></i><i></i></div><button class="p sso" data-l="verified">J'ai validé mon e-mail</button><button class="sso" data-l="resend">Renvoyer l'e-mail</button><p class="mut msg" role="status">${msg}</p><button class="link" data-l="leave">Utiliser une autre adresse</button></div>`;
+  clearInterval(poll);poll=setInterval(()=>checkVerified(),4000);
+}
+let checking=false;
+async function checkVerified(manual){
+  const u=waiting;if(!u||checking)return;checking=true;
+  try{
+    await u.reload();
+    if(u.emailVerified&&waiting===u){await u.getIdToken(true);waiting=null;clearInterval(poll);confetti();signedIn(u)}
+    else if(manual)say('Pas encore validé. Clique d\'abord sur le lien reçu.');
+  }catch(err){if(manual)say(why(err))}
+  checking=false;
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkVerified()});
+function loadingScreen(){
+  ready=false;document.body.classList.add('locked');gate.hidden=false;
+  gate.innerHTML='<div class="login"><div class="logo">💰</div><p class="mut">Connexion réussie…</p><div class="dots"><i></i><i></i><i></i></div></div>';
+}
 async function enter(){
   if(user){
     syncState('⟳');
@@ -414,6 +476,14 @@ gate.addEventListener('click',async e=>{
     return enter();
   }
   if(k==='mode')return setMode(!!el.dataset.v);
+  if(k==='eye'){const i=el.parentNode.querySelector('input'),show=i.type==='password';i.type=show?'text':'password';el.classList.toggle('on',show);el.setAttribute('aria-label',show?'Masquer le mot de passe':'Afficher le mot de passe');return}
+  if(k==='verified')return checkVerified(true);
+  if(k==='leave')return fb.signOut(fb.auth);
+  if(k==='resend'){
+    el.disabled=true;
+    try{await fb.sendEmailVerification(waiting);say('E-mail renvoyé !')}catch(err){say(why(err))}
+    setTimeout(()=>el.disabled=false,30000);return;
+  }
   if(k==='forgot'){
     const email=$('#auth').elements.email.value.trim();
     if(!email)return say('Écris d\'abord ton e-mail.');
@@ -461,16 +531,21 @@ async function boot(){
     const app=a.initializeApp(FIREBASE_CONFIG);
     fb={...b,...c,auth:b.getAuth(app),db:c.getFirestore(app)};
   }catch(e){return loginScreen('Service de connexion injoignable. Vérifie ton réseau puis recharge.')}
+  fb.auth.languageCode='fr';
   fb.onAuthStateChanged(fb.auth,u=>{
-    clearTimeout(save.t);
+    clearTimeout(save.t);clearInterval(poll);waiting=null;
     document.querySelectorAll('dialog[open]').forEach(d=>d.close());
-    user=u;
-    if(!u){S=defaults();$('#main').innerHTML='';syncState('');return loginScreen()}
-    KEY='magot.v1.'+u.uid;
-    /* les données de l'ancienne version vont au premier compte connecté */
-    if(!store.get(KEY)&&store.get('magot.v1')){store.set(KEY,store.get('magot.v1'));setMeta({dirty:true});store.del('magot.v1');store.del('magot.sync')}
-    loadLocal();loginScreen('Connexion réussie…');enter();
+    if(!u){user=null;signup=false;S=defaults();$('#main').innerHTML='';syncState('');return loginScreen()}
+    /* tant que l'adresse n'est pas validée, rien n'est chargé ni synchronisé */
+    if(!u.emailVerified){user=null;return verifyScreen(u)}
+    signedIn(u);
   });
+}
+function signedIn(u){
+  user=u;KEY='magot.v1.'+u.uid;
+  /* les données de l'ancienne version vont au premier compte connecté */
+  if(!store.get(KEY)&&store.get('magot.v1')){store.set(KEY,store.get('magot.v1'));setMeta({dirty:true});store.del('magot.v1');store.del('magot.sync')}
+  loadLocal();loadingScreen();enter();
 }
 
 /* ---------- questionnaire de départ ---------- */
